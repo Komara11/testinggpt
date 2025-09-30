@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin UMKM Dashboard & Perhitungan (Single File)</title>
+  <style>
+    :root{
+      --bg:#0f172a; /* slate-900 */
+      --panel:#111827ee; /* gray-900 */
+      --panel-2:#1f2937; /* gray-800 */
+      --text:#e5e7eb; /* gray-200 */
+      --muted:#9ca3af; /* gray-400 */
+      --brand:#22c55e; /* green-500 */
+      --danger:#ef4444; /* red-500 */
+      --warn:#f59e0b;  /* amber-500 */
+      --ok:#3b82f6;   /* blue-500 */
+      --chip:#334155; /* slate-700 */
+      --border:#334155;
+      --shadow: 0 10px 30px rgba(0,0,0,.25);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:radial-gradient(1200px 800px at 10% -10%,#1e293b,transparent),
+                      radial-gradient(1200px 800px at 110% 10%,#0b3b2a,transparent),
+                      var(--bg);color:var(--text);font:500 15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Inter,Ubuntu}
+    a{color:var(--brand);text-decoration:none}
+
+    .app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+    aside{position:sticky;top:0;height:100vh;padding:22px;background:linear-gradient(180deg,#0b1220,#0c1824 45%,#0b1220);border-right:1px solid var(--border)}
+    aside h1{margin:0 0 14px 0;font-size:20px;letter-spacing:.2px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{width:36px;height:36px;border-radius:12px;background:conic-gradient(from 220deg,var(--brand),#10b981,#16a34a,#0ea5e9,#22c55e);box-shadow:inset 0 0 0 3px #0006}
+    .tag{color:var(--muted);font-size:12px;margin-top:-6px}
+
+    nav{display:flex;flex-direction:column;gap:6px;margin:18px 0}
+    .nav-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid transparent;color:#cbd5e1}
+    .nav-btn.active,.nav-btn:hover{background:linear-gradient(180deg,#0b2135,#0b263a);border-color:#0f2e45;color:#fff}
+    .nav-btn svg{opacity:.9}
+
+    .main{padding:22px}
+    header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .search{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--border);padding:10px 12px;border-radius:12px;min-width:240px}
+    .search input{all:unset;width:220px;color:#fff}
+    .pill{display:inline-flex;align-items:center;gap:8px;background:var(--chip);border:1px solid var(--border);padding:8px 12px;border-radius:999px;color:#cbd5e1}
+    .btn{display:inline-flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:linear-gradient(180deg,#0c2235,#0a1b2a);color:#e5e7eb;cursor:pointer}
+    .btn.primary{background:linear-gradient(180deg,#0c3521,#0a261a);border-color:#14532d}
+    .btn.danger{background:linear-gradient(180deg,#341111,#240a0a);border-color:#3f1c1c}
+
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+    .card{background:linear-gradient(180deg,#0b1220,#0b1723);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .card .head{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid #1f2937}
+    .card .body{padding:16px}
+
+    .kpi{display:flex;align-items:center;gap:12px}
+    .kpi .n{font-size:22px;font-weight:700}
+    .kpi small{display:block;color:var(--muted)}
+
+    .table{width:100%;border-collapse:collapse}
+    .table th,.table td{padding:10px 8px;border-bottom:1px dashed #263244}
+    .table th{color:#a3aab7;font-weight:600;text-align:left}
+    .table td .chip{font-size:12px;padding:3px 8px;border-radius:999px;border:1px solid var(--border);background:#0c1a28;color:#cbd5e1}
+
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    .field{flex:1 1 220px}
+    .field label{display:block;color:#aab1bd;font-size:12px;margin-bottom:6px}
+    .field input,.field select,.field textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--panel);color:#e5e7eb}
+
+    .hint{color:#9aa3b1;font-size:12px}
+    .right{margin-left:auto}
+
+    .footer{padding:14px;color:#8b96a8;text-align:center}
+
+    /* responsive */
+    @media (max-width:920px){
+      .app{grid-template-columns:1fr}
+      aside{position:static;height:auto}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Admin UMKM</h1>
+          <div class="tag">Perhitungan & Laporan</div>
+        </div>
+      </div>
+      <nav id="nav"></nav>
+      <div class="footer">© <span id="year"></span> – Single‑file • LocalStorage</div>
+    </aside>
+
+    <main class="main">
+      <header>
+        <div class="search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="q" placeholder="Cari transaksi, produk, catatan…"/>
+        </div>
+        <div class="row">
+          <button class="btn" id="btnImport">Impor</button>
+          <button class="btn" id="btnExport">Ekspor</button>
+          <button class="btn primary" id="btnQuick">+ Transaksi</button>
+        </div>
+      </header>
+
+      <!-- DASHBOARD -->
+      <section id="page-dashboard" class="page">
+        <div class="grid">
+          <div class="card" style="grid-column: span 4;">
+            <div class="head"><div>Omzet</div><div class="hint" id="omzetRange"></div></div>
+            <div class="body kpi"><div class="n" id="kpiOmzet">Rp 0</div><small id="omzetDelta">–</small></div>
+          </div>
+          <div class="card" style="grid-column: span 4;">
+            <div class="head"><div>Biaya</div><div class="hint">Total periode</div></div>
+            <div class="body kpi"><div class="n" id="kpiBiaya">Rp 0</div><small>Operasional + HPP</small></div>
+          </div>
+          <div class="card" style="grid-column: span 4;">
+            <div class="head"><div>Laba Bersih</div><div class="hint">Omzet − Biaya</div></div>
+            <div class="body kpi"><div class="n" id="kpiLaba">Rp 0</div><small id="marginText">Margin 0%</small></div>
+          </div>
+
+          <div class="card" style="grid-column: span 7;">
+            <div class="head"><div>Transaksi Terbaru</div>
+              <div class="row right">
+                <select id="filterJenis">
+                  <option value="">Semua</option>
+                  <option>Penjualan</option>
+                  <option>Biaya</option>
+                  <option>Produksi</option>
+                </select>
+                <select id="filterRange">
+                  <option value="30">30 hari</option>
+                  <option value="90">90 hari</option>
+                  <option value="365" selected>12 bulan</option>
+                </select>
+              </div>
+            </div>
+            <div class="body">
+              <table class="table" id="tblTxn">
+                <thead><tr><th>Tanggal</th><th>Jenis</th><th>Deskripsi</th><th>Qty</th><th>Harga</th><th>Total</th><th></th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card" style="grid-column: span 5;">
+            <div class="head"><div>Ringkasan Pajak (PP Final)</div>
+              <button class="btn" id="btnHitungPajak">Hitung</button>
+            </div>
+            <div class="body">
+              <div class="row">
+                <div class="field"><label>Tarif PP 23 (default 0.5%)</label><input id="inTarif" type="number" step="0.01" value="0.5"></div>
+                <div class="field"><label>Omzet Kena Pajak (periode filter)</label><input id="inOmzetPajak" type="number" value="0"></div>
+              </div>
+              <div class="row">
+                <div class="field"><label>Estimasi Pajak Terutang</label><input id="outPajak" disabled value="Rp 0"></div>
+                <div class="field"><label>Catatan</label><input id="pajakNote" placeholder="opsional"></div>
+              </div>
+              <div class="hint">Tarif dan ketentuan pajak dapat berubah. Silakan sesuaikan tarif sesuai aturan terbaru Anda.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRANSAKSI -->
+      <section id="page-transaksi" class="page" hidden>
+        <div class="card">
+          <div class="head"><div>Tambah / Edit Transaksi</div><div class="hint">Catat penjualan, biaya, atau produksi</div></div>
+          <div class="body">
+            <form id="formTxn" class="row">
+              <input type="hidden" id="txnId" />
+              <div class="field"><label>Tanggal</label><input type="date" id="txnDate"></div>
+              <div class="field"><label>Jenis</label>
+                <select id="txnType">
+                  <option>Penjualan</option>
+                  <option>Biaya</option>
+                  <option>Produksi</option>
+                </select>
+              </div>
+              <div class="field"><label>Produk/Deskripsi</label><input id="txnDesc" placeholder="Es Kopi Susu / Listrik / Bahan baku…"></div>
+              <div class="field"><label>Qty</label><input type="number" id="txnQty" step="0.01" value="1"></div>
+              <div class="field"><label>Harga Satuan</label><input type="number" id="txnPrice" step="0.01" value="0"></div>
+              <div class="field"><label>Catatan</label><input id="txnNote" placeholder="opsional"></div>
+            </form>
+            <div class="row">
+              <button class="btn primary" id="btnSaveTxn">Simpan</button>
+              <button class="btn" id="btnResetTxn">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <div class="head"><div>Daftar Transaksi</div>
+            <div class="row right">
+              <input class="pill" id="txnSearch" placeholder="Cari…">
+              <button class="btn danger" id="btnHapusSemua">Hapus Semua</button>
+            </div>
+          </div>
+          <div class="body">
+            <table class="table" id="tblTxnAll">
+              <thead><tr><th>Tanggal</th><th>Jenis</th><th>Deskripsi</th><th>Qty</th><th>Harga</th><th>Total</th><th>Catatan</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- HPP & HARGA JUAL -->
+      <section id="page-hpp" class="page" hidden>
+        <div class="grid">
+          <div class="card" style="grid-column: span 6;">
+            <div class="head"><div>Kalkulator HPP (Harga Pokok Produksi)</div><div class="hint">Bahan baku + tenaga kerja + overhead</div></div>
+            <div class="body">
+              <div class="row">
+                <div class="field"><label>Bahan Baku / Unit</label><input id="hppBahan" type="number" step="0.01" value="0"></div>
+                <div class="field"><label>Tenaga Kerja / Unit</label><input id="hppTenaga" type="number" step="0.01" value="0"></div>
+                <div class="field"><label>Overhead / Unit</label><input id="hppOverhead" type="number" step="0.01" value="0"></div>
+              </div>
+              <div class="row">
+                <div class="field"><label>HPP / Unit</label><input id="hppOut" disabled value="Rp 0"></div>
+                <div class="field"><label>Catatan</label><input id="hppNote" placeholder="opsional"></div>
+              </div>
+              <button class="btn" id="btnHitungHPP">Hitung HPP</button>
+            </div>
+          </div>
+
+          <div class="card" style="grid-column: span 6;">
+            <div class="head"><div>Kalkulator Harga Jual</div><div class="hint">Targetkan margin</div></div>
+            <div class="body">
+              <div class="row">
+                <div class="field"><label>HPP / Unit</label><input id="jualHPP" type="number" step="0.01" value="0"></div>
+                <div class="field"><label>Margin Target (%)</label><input id="jualMargin" type="number" step="0.01" value="30"></div>
+                <div class="field"><label>Pajak Per Item (%)</label><input id="jualPajak" type="number" step="0.01" value="0"></div>
+              </div>
+              <div class="row">
+                <div class="field"><label>Harga Jual Disarankan</label><input id="jualOut" disabled value="Rp 0"></div>
+                <div class="field"><label>Catatan</label><input id="jualNote" placeholder="opsional"></div>
+              </div>
+              <button class="btn" id="btnHitungJual">Hitung Harga Jual</button>
+            </div>
+          </div>
+
+          <div class="card" style="grid-column: span 12;">
+            <div class="head"><div>Break-Even Point (BEP)</div><div class="hint">BEP = Biaya Tetap / (Harga − Biaya Variabel)</div></div>
+            <div class="body">
+              <div class="row">
+                <div class="field"><label>Biaya Tetap / Bulan</label><input id="bepTetap" type="number" step="0.01" value="0"></div>
+                <div class="field"><label>Harga Jual / Unit</label><input id="bepHarga" type="number" step="0.01" value="0"></div>
+                <div class="field"><label>Biaya Variabel / Unit</label><input id="bepVariabel" type="number" step="0.01" value="0"></div>
+              </div>
+              <div class="row">
+                <div class="field"><label>BEP (Unit)</label><input id="bepOutUnit" disabled value="0"></div>
+                <div class="field"><label>BEP (Omzet)</label><input id="bepOutOmzet" disabled value="Rp 0"></div>
+              </div>
+              <button class="btn" id="btnHitungBEP">Hitung BEP</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LAPORAN -->
+      <section id="page-laporan" class="page" hidden>
+        <div class="card">
+          <div class="head"><div>Laporan Periode</div>
+            <div class="row right">
+              <div class="field"><label>Dari</label><input type="date" id="lapFrom"></div>
+              <div class="field"><label>Sampai</label><input type="date" id="lapTo"></div>
+              <button class="btn" id="btnGenLap">Buat Laporan</button>
+              <button class="btn" id="btnCSV">Unduh CSV</button>
+              <button class="btn" id="btnPrint">Cetak</button>
+            </div>
+          </div>
+          <div class="body">
+            <table class="table" id="tblLap">
+              <thead><tr><th>Tanggal</th><th>Jenis</th><th>Deskripsi</th><th>Qty</th><th>Harga</th><th>Total</th></tr></thead>
+              <tbody></tbody>
+              <tfoot><tr><th colspan="5" style="text-align:right">Omzet</th><th id="lapOmzet">Rp 0</th></tr>
+                     <tr><th colspan="5" style="text-align:right">Biaya</th><th id="lapBiaya">Rp 0</th></tr>
+                     <tr><th colspan="5" style="text-align:right">Laba</th><th id="lapLaba">Rp 0</th></tr></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PENGATURAN -->
+      <section id="page-settings" class="page" hidden>
+        <div class="card">
+          <div class="head"><div>Pengaturan</div><div class="hint">Preferensi tersimpan lokal di browser Anda</div></div>
+          <div class="body">
+            <div class="row">
+              <div class="field"><label>Mata Uang (prefix)</label><input id="cfgCurrency" value="Rp "></div>
+              <div class="field"><label>Pemisah Ribuan</label><select id="cfgThousand"><option value=",">,</option><option value=".">.</option><option value=" ">spasi</option></select></div>
+              <div class="field"><label>Pemisah Desimal</label><select id="cfgDecimal"><option value=",">,</option><option value=".">.</option></select></div>
+              <div class="field"><label>Tarif PP Final Default (%)</label><input id="cfgPajak" type="number" step="0.01" value="0.5"></div>
+            </div>
+            <div class="row">
+              <button class="btn primary" id="btnSaveCfg">Simpan</button>
+              <button class="btn" id="btnResetCfg">Reset Default</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <template id="tmpl-nav">
+    <button class="nav-btn" data-page="dashboard">🏠 Dashboard</button>
+    <button class="nav-btn" data-page="transaksi">🧾 Transaksi</button>
+    <button class="nav-btn" data-page="hpp">🧮 HPP & Harga</button>
+    <button class="nav-btn" data-page="laporan">📊 Laporan</button>
+    <button class="nav-btn" data-page="settings">⚙️ Pengaturan</button>
+  </template>
+
+  <script>
+    // ===== UTIL =====
+    const $ = (sel, el=document) => el.querySelector(sel);
+    const $$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+
+    const state = {
+      cfg: { currency: 'Rp ', thousand: '.', decimal: ',', pajakDefault: 0.5 },
+      txns: [], // {id,date,type,desc,qty,price,note}
+    };
+
+    function load() {
+      const raw = localStorage.getItem('umkmData');
+      if (raw) {
+        try { Object.assign(state, JSON.parse(raw)); } catch {}
+      } else {
+        // seed contoh
+        state.txns = [
+          {id:id(), date:iso(-20), type:'Penjualan', desc:'Es Kopi Susu', qty:120, price:12000, note:''},
+          {id:id(), date:iso(-19), type:'Biaya', desc:'Bahan baku kopi', qty:1, price:700000, note:''},
+          {id:id(), date:iso(-10), type:'Penjualan', desc:'Kopi Botolan', qty:60, price:15000, note:''},
+          {id:id(), date:iso(-9), type:'Biaya', desc:'Listrik & Air', qty:1, price:450000, note:''},
+          {id:id(), date:iso(-3), type:'Produksi', desc:'Kemasan & label', qty:1, price:150000, note:''},
+        ];
+      }
+      // push cfg inputs
+      $('#cfgCurrency').value = state.cfg.currency;
+      $('#cfgThousand').value = state.cfg.thousand;
+      $('#cfgDecimal').value = state.cfg.decimal;
+      $('#cfgPajak').value = state.cfg.pajakDefault;
+    }
+
+    function save(){ localStorage.setItem('umkmData', JSON.stringify(state)); }
+    const id = () => Math.random().toString(36).slice(2,9);
+    const iso = (dOffset=0) => new Date(Date.now()+dOffset*86400000).toISOString().slice(0,10);
+
+    function nf(num){
+      const {currency, thousand, decimal} = state.cfg;
+      const negatives = num < 0 ? '-' : '';
+      const n = Math.abs(Number(num)||0).toFixed(0);
+      const parts = n.split('.');
+      const int = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, thousand);
+      return currency + negatives + int;
+    }
+
+    function moneyToNumber(v){
+      if (!v) return 0;
+      return Number(String(v).replace(/[^0-9.-]/g,''))||0;
+    }
+
+    function sum(list){return list.reduce((a,b)=>a+b,0)}
+
+    function daterange(days){
+      const to = new Date();
+      const from = new Date(Date.now() - days*86400000);
+      return { from: from.toISOString().slice(0,10), to: to.toISOString().slice(0,10) };
+    }
+
+    // ===== NAV & INIT =====
+    function renderNav(){ $('#nav').append($('#tmpl-nav').content.cloneNode(true));
+      $$('.nav-btn').forEach(btn=>{
+        btn.addEventListener('click',()=>showPage(btn.dataset.page));
+      });
+      showPage('dashboard');
+    }
+
+    function showPage(name){
+      $$('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.page===name));
+      $$('.page').forEach(p=>p.hidden = !p.id.endsWith(name));
+      if (name==='dashboard') refreshDashboard();
+      if (name==='transaksi') { renderTxnAll(); resetTxn(); }
+    }
+
+    // ===== DASHBOARD =====
+    function refreshDashboard(){
+      const days = Number($('#filterRange').value);
+      const {from,to} = daterange(days);
+      $('#omzetRange').textContent = `${from} s.d. ${to}`;
+      const jenis = $('#filterJenis').value;
+      const rows = state.txns
+        .filter(t=>(!jenis||t.type===jenis) && t.date>=from && t.date<=to)
+        .sort((a,b)=>b.date.localeCompare(a.date));
+
+      const omzet = sum(rows.filter(t=>t.type==='Penjualan').map(t=>t.qty*t.price));
+      const biaya = sum(rows.filter(t=>t.type!=='Penjualan').map(t=>t.qty*t.price));
+      const laba  = omzet - biaya;
+      const margin = omzet ? (laba/omzet*100) : 0;
+
+      $('#kpiOmzet').textContent = nf(omzet);
+      $('#kpiBiaya').textContent = nf(biaya);
+      $('#kpiLaba').textContent  = nf(laba);
+      $('#marginText').textContent = `Margin ${margin.toFixed(1)}%`;
+
+      const tbody = $('#tblTxn tbody');
+      tbody.innerHTML = '';
+      rows.slice(0,10).forEach(t=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${t.date}</td><td><span class="chip">${t.type}</span></td><td>${t.desc}</td><td>${t.qty}</td><td>${nf(t.price)}</td><td>${nf(t.qty*t.price)}</td><td><button class='btn' data-edit='${t.id}'>Edit</button></td>`;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
+        const t = state.txns.find(x=>x.id===b.dataset.edit);
+        if (!t) return;
+        showPage('transaksi');
+        fillTxnForm(t);
+      });
+    }
+
+    // ===== PAJAK =====
+    function hitungPajak(){
+      const tarif = Number($('#inTarif').value||state.cfg.pajakDefault);
+      let omzet = Number($('#inOmzetPajak').value);
+      if (!omzet){
+        const days = Number($('#filterRange').value);
+        const {from,to}=daterange(days);
+        omzet = sum(state.txns.filter(t=>t.type==='Penjualan' && t.date>=from && t.date<=to).map(t=>t.qty*t.price));
+        $('#inOmzetPajak').value = String(omzet);
+      }
+      const pajak = omzet * (tarif/100);
+      $('#outPajak').value = nf(pajak);
+    }
+
+    // ===== TRANSAKSI CRUD =====
+    function resetTxn(){
+      $('#txnId').value = '';
+      $('#txnDate').value = iso();
+      $('#txnType').value = 'Penjualan';
+      $('#txnDesc').value = '';
+      $('#txnQty').value = 1;
+      $('#txnPrice').value = 0;
+      $('#txnNote').value = '';
+    }
+
+    function fillTxnForm(t){
+      $('#txnId').value = t.id;
+      $('#txnDate').value = t.date;
+      $('#txnType').value = t.type;
+      $('#txnDesc').value = t.desc;
+      $('#txnQty').value = t.qty;
+      $('#txnPrice').value = t.price;
+      $('#txnNote').value = t.note||'';
+    }
+
+    function saveTxn(){
+      const t = {
+        id: $('#txnId').value || id(),
+        date: $('#txnDate').value || iso(),
+        type: $('#txnType').value,
+        desc: $('#txnDesc').value.trim(),
+        qty: Number($('#txnQty').value)||0,
+        price: Number($('#txnPrice').value)||0,
+        note: $('#txnNote').value.trim()
+      };
+      const i = state.txns.findIndex(x=>x.id===t.id);
+      if (i>=0) state.txns[i]=t; else state.txns.push(t);
+      save();
+      refreshDashboard();
+      renderTxnAll();
+      resetTxn();
+    }
+
+    function delTxn(idd){
+      state.txns = state.txns.filter(t=>t.id!==idd);
+      save();
+      refreshDashboard();
+      renderTxnAll();
+    }
+
+    function renderTxnAll(){
+      const q = ($('#txnSearch').value||'').toLowerCase();
+      const tbody = $('#tblTxnAll tbody');
+      tbody.innerHTML='';
+      state.txns
+        .filter(t=>!q || [t.desc,t.type,t.note].join(' ').toLowerCase().includes(q))
+        .sort((a,b)=>b.date.localeCompare(a.date))
+        .forEach(t=>{
+          const tr=document.createElement('tr');
+          tr.innerHTML = `<td>${t.date}</td><td>${t.type}</td><td>${t.desc}</td><td>${t.qty}</td><td>${nf(t.price)}</td><td>${nf(t.qty*t.price)}</td><td>${t.note||''}</td><td><button class='btn' data-edit='${t.id}'>Edit</button> <button class='btn danger' data-del='${t.id}'>Hapus</button></td>`;
+          tbody.appendChild(tr);
+        });
+      tbody.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
+        const t=state.txns.find(x=>x.id===b.dataset.edit); fillTxnForm(t); window.scrollTo({top:0,behavior:'smooth'});
+      });
+      tbody.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+        if (confirm('Hapus transaksi ini?')) delTxn(b.dataset.del);
+      });
+    }
+
+    // ===== HPP & HARGA JUAL & BEP =====
+    function hitungHPP(){
+      const bb = Number($('#hppBahan').value)||0;
+      const tk = Number($('#hppTenaga').value)||0;
+      const oh = Number($('#hppOverhead').value)||0;
+      const hpp = bb+tk+oh;
+      $('#hppOut').value = nf(hpp);
+      $('#jualHPP').value = hpp;
+    }
+
+    function hitungJual(){
+      const hpp = Number($('#jualHPP').value)||0;
+      const margin = Number($('#jualMargin').value)||0; // %
+      const pajak = Number($('#jualPajak').value)||0; // % per item
+      const hargaSebelumPajak = hpp / (1 - (margin/100||0));
+      const hargaSetelahPajak = hargaSebelumPajak * (1 + pajak/100);
+      $('#jualOut').value = nf(hargaSetelahPajak);
+      $('#bepHarga').value = Math.round(hargaSetelahPajak);
+    }
+
+    function hitungBEP(){
+      const bt = Number($('#bepTetap').value)||0;
+      const hj = Number($('#bepHarga').value)||0;
+      const bv = Number($('#bepVariabel').value)||0;
+      const kontribusi = hj - bv;
+      const unit = kontribusi>0 ? Math.ceil(bt/kontribusi) : 0;
+      $('#bepOutUnit').value = unit;
+      $('#bepOutOmzet').value = nf(unit*hj);
+    }
+
+    // ===== LAPORAN =====
+    function genLap(){
+      const from = $('#lapFrom').value || iso(-30);
+      const to   = $('#lapTo').value   || iso();
+      const tbody = $('#tblLap tbody'); tbody.innerHTML='';
+      const rows = state.txns.filter(t=>t.date>=from && t.date<=to).sort((a,b)=>a.date.localeCompare(b.date));
+      rows.forEach(t=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML = `<td>${t.date}</td><td>${t.type}</td><td>${t.desc}</td><td>${t.qty}</td><td>${nf(t.price)}</td><td>${nf(t.qty*t.price)}</td>`;
+        tbody.appendChild(tr);
+      });
+      const omzet = sum(rows.filter(t=>t.type==='Penjualan').map(t=>t.qty*t.price));
+      const biaya = sum(rows.filter(t=>t.type!=='Penjualan').map(t=>t.qty*t.price));
+      const laba  = omzet - biaya;
+      $('#lapOmzet').textContent = nf(omzet);
+      $('#lapBiaya').textContent = nf(biaya);
+      $('#lapLaba').textContent = nf(laba);
+    }
+
+    function toCSV(){
+      const head = ['Tanggal','Jenis','Deskripsi','Qty','Harga','Total'];
+      const rows = $$('#tblLap tbody tr').map(tr=>Array.from(tr.children).map(td=>td.textContent));
+      const all = [head,...rows].map(r=>r.map(x=>`"${x.replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([all],{type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement('a'),{href:url,download:`laporan_umkm_${Date.now()}.csv`});
+      a.click(); URL.revokeObjectURL(url);
+    }
+
+    // ===== IMPORT / EXPORT =====
+    function exportJSON(){
+      const blob = new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement('a'),{href:url,download:'umkm_data.json'});
+      a.click(); URL.revokeObjectURL(url);
+    }
+
+    function importJSON(){
+      const input = Object.assign(document.createElement('input'),{type:'file',accept:'.json,application/json'});
+      input.onchange = ()=>{
+        const file = input.files[0]; if(!file) return;
+        const fr = new FileReader();
+        fr.onload = ()=>{
+          try{
+            const obj = JSON.parse(fr.result);
+            if(obj && obj.txns && obj.cfg){ Object.assign(state,obj); save(); initAfterLoad(); alert('Data berhasil diimpor.'); }
+            else alert('Berkas tidak sesuai.');
+          }catch(e){ alert('Gagal membaca berkas.'); }
+        };
+        fr.readAsText(file);
+      };
+      input.click();
+    }
+
+    // ===== SETTINGS =====
+    function saveCfg(){
+      state.cfg.currency = $('#cfgCurrency').value;
+      state.cfg.thousand = $('#cfgThousand').value;
+      state.cfg.decimal  = $('#cfgDecimal').value;
+      state.cfg.pajakDefault = Number($('#cfgPajak').value)||0.5;
+      save();
+      refreshDashboard();
+      genLap();
+    }
+    function resetCfg(){
+      state.cfg = { currency:'Rp ', thousand:'.', decimal:',', pajakDefault:0.5 };
+      $('#cfgCurrency').value = state.cfg.currency;
+      $('#cfgThousand').value = state.cfg.thousand;
+      $('#cfgDecimal').value  = state.cfg.decimal;
+      $('#cfgPajak').value    = state.cfg.pajakDefault;
+      saveCfg();
+    }
+
+    // ===== SEARCH BAR (Global filter highlight table) =====
+    $('#q')?.addEventListener('input',()=>{
+      const v = $('#q').value.toLowerCase();
+      $$('#tblTxn tbody tr').forEach(tr=>{
+        tr.style.display = tr.textContent.toLowerCase().includes(v) ? '' : 'none';
+      });
+    });
+
+    // ===== INIT BIND =====
+    function initAfterLoad(){
+      $('#year').textContent = new Date().getFullYear();
+      renderNav();
+
+      $('#filterRange').onchange = refreshDashboard;
+      $('#filterJenis').onchange = refreshDashboard;
+
+      $('#btnHitungPajak').onclick = hitungPajak;
+      $('#btnHitungHPP').onclick = hitungHPP;
+      $('#btnHitungJual').onclick = hitungJual;
+      $('#btnHitungBEP').onclick = hitungBEP;
+
+      $('#btnSaveTxn').onclick = saveTxn;
+      $('#btnResetTxn').onclick = resetTxn;
+      $('#btnHapusSemua').onclick = ()=>{ if(confirm('Hapus SEMUA transaksi?')){ state.txns=[]; save(); renderTxnAll(); refreshDashboard(); } };
+      $('#txnSearch').oninput = renderTxnAll;
+
+      $('#btnGenLap').onclick = genLap;
+      $('#btnCSV').onclick = toCSV;
+      $('#btnPrint').onclick = ()=>window.print();
+
+      $('#btnExport').onclick = exportJSON;
+      $('#btnImport').onclick = importJSON;
+      $('#btnQuick').onclick = ()=>{ showPage('transaksi'); $('#txnDesc').focus(); };
+
+      $('#btnSaveCfg').onclick = saveCfg;
+      $('#btnResetCfg').onclick = resetCfg;
+
+      // defaults for laporan
+      $('#lapFrom').value = iso(-30); $('#lapTo').value = iso();
+      genLap();
+      refreshDashboard();
+    }
+
+    load();
+    initAfterLoad();
+  </script>
+</body>
+</html>
